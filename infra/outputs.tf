@@ -13,6 +13,11 @@ output "table_name" {
   value       = aws_dynamodb_table.shows.name
 }
 
+output "show_writes_queue_url" {
+  description = "FIFO queue for show writes (PUT now, ZIP ingest later). The host is sqs.us-east-1.amazonaws.com even on the emulator."
+  value       = aws_sqs_queue.show_writes.url
+}
+
 output "api_invoke_url" {
   description = "Stage URL on aws-emulator (api id + stage in the path; *.execute-api hosts don't resolve locally)"
   value       = "https://127.0.0.1:9297/_aws/execute-api/${aws_api_gateway_rest_api.shows.id}/${aws_api_gateway_deployment.shows.stage_name}"
