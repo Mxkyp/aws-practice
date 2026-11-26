@@ -49,6 +49,7 @@ resource "aws_api_gateway_deployment" "shows" {
       filesha1("${path.module}/api.tf"),
       filesha1("${path.module}/get_show.tf"),
       filesha1("${path.module}/delete_show.tf"),
+      filesha1("${path.module}/put_show.tf"),
     ]))
   }
 
@@ -60,6 +61,11 @@ resource "aws_api_gateway_deployment" "shows" {
     aws_api_gateway_integration.get_show,
     aws_api_gateway_method.delete_show,
     aws_api_gateway_integration.delete_show,
+    aws_api_gateway_method.put_episode,
+    aws_api_gateway_integration.put_episode,
+    # Non-proxy: the responses are part of what a deployment publishes.
+    aws_api_gateway_integration_response.put_episode_202,
+    aws_api_gateway_integration_response.put_episode_500,
   ]
 
   lifecycle {
