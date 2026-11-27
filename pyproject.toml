@@ -32,7 +32,7 @@ infra-apply = "terraform -chdir=infra apply -auto-approve -input=false"
 infra.sequence = ["infra-init", "infra-apply"]
 infra.help = "Infra pipeline: function shells, roles, bucket, table"
 
-deploy.cmd = "scripts/deploy_code.sh get_show delete_show"
+deploy.cmd = "scripts/deploy_code.sh get_show delete_show put_show"
 deploy.help = "Code pipeline: build, upload and deploy function code"
 
 seed.shell = """

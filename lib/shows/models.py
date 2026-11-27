@@ -25,6 +25,45 @@ def _to_dict(obj: Any) -> dict[str, Any]:
     }
 
 
+class InvalidItem(ValueError):
+    """Client data that can never be written, however often it's retried.
+
+    Raised only by explicit checks below, so "invalid input" stays separate
+    from bugs (KeyError, TypeError, ...), which should fail loudly instead.
+    """
+
+
+def _field(body: dict[str, Any], name: str, kind: type | tuple[type, ...], required: bool = False) -> Any:
+    """body[name] if it has the right JSON type, None if absent and optional."""
+    value = body.get(name)
+    if value is None:
+        if required:
+            raise InvalidItem(f"{name} is required")
+        return None
+    # bool is a subclass of int in Python, but true/false is no episode number
+    if isinstance(value, bool) or not isinstance(value, kind):
+        raise InvalidItem(f"{name} has the wrong type: {value!r}")
+    return value
+
+
+def _request_date(body: dict[str, Any], name: str) -> date | None:
+    raw = _field(body, name, str)
+    try:
+        return _parse_date(raw)
+    except ValueError:
+        raise InvalidItem(f"{name} must be an ISO date (YYYY-MM-DD), got {raw!r}") from None
+
+
+def _to_item(obj: Any) -> dict[str, Any]:
+    """DynamoDB attributes without keys: boto3 rejects float (needs Decimal),
+    dates become ISO strings, and absent (None) fields are left out."""
+    return {
+        k: Decimal(str(v)) if isinstance(v, float) else v
+        for k, v in _to_dict(obj).items()
+        if v is not None
+    }
+
+
 @dataclass(frozen=True)
 class ShowResponse:
     tvmaze_id: int
@@ -147,5 +186,27 @@ class EpisodeResponse:
             summary=item.get("summary"),
         )
 
+    @classmethod
+    def from_request(cls, body: Any, season: int, number: int) -> "EpisodeResponse":
+        """A PUT body: the episode's fields except season/number (from the path).
+
+        Raises InvalidItem for anything a client could get wrong.
+        """
+        if not isinstance(body, dict):
+            raise InvalidItem(f"body must be a JSON object, got {type(body).__name__}")
+        return cls(
+            tvmaze_id=_field(body, "tvmaze_id", int, required=True),  # from_item needs it
+            season=season,
+            number=number,
+            name=_field(body, "name", str, required=True),
+            airdate=_request_date(body, "airdate"),
+            runtime=_field(body, "runtime", int),
+            rating=_field(body, "rating", (int, float)),
+            summary=_field(body, "summary", str),
+        )
+
     def to_dict(self) -> dict[str, Any]:
         return _to_dict(self)
+
+    def to_item(self) -> dict[str, Any]:
+        return _to_item(self)

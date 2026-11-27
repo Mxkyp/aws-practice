@@ -7,6 +7,16 @@
 - [ ] Shared library for code used by several functions
 - [ ] API Gateway: GET / DELETE / PUT routes
 - [ ] PUT → SQS → Lambda
+      - [x] PUT episode: API Gateway → SQS FIFO directly (body unchanged, `show_id` = group, season/episode as
+            message attributes) → event source mapping → `put_show` → DynamoDB. Invalid input is logged and dropped
+      - [ ] API test for PUT episode: throwaway episode, PUT → poll GET until the new value appears (async: no single
+            GET right after the 202); invalid season → still 202, nothing written
+      - [ ] DLQ experiment: make the handler raise for one case → 5 receives → message in `show-writes-dlq.fifo`.
+            Also check `batchItemFailures` (only the failed message returns) and the timeout ≤ visibility rule
+      - [ ] Request validator: JSON Schema model on the PUT route, so a bad body gets 400 before the 202
+            (path params can't be validated by API Gateway: those stay "drop in the writer")
+      - [ ] PUT season and PUT show: own routes + templates (only their own attributes: SQS rejects empty values),
+            dispatch in `put_show` on which attributes are present
 - [x] DELETE show / season / episode (synchronous, `batch_writer`, parent item deleted last)
 - [ ] Cascade delete via DynamoDB Streams: API deletes only `META` and returns 204; a stream-triggered
       Lambda deletes the seasons/episodes. Removes the 29 s API Gateway limit and the client retry.
