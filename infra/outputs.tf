@@ -18,6 +18,11 @@ output "show_writes_queue_url" {
   value       = aws_sqs_queue.show_writes.url
 }
 
+output "uploads_queue_url" {
+  description = "queue for zip inputs and reports. "
+  value       = aws_sqs_queue.uploads_queue.url
+}
+
 output "api_invoke_url" {
   description = "Stage URL on aws-emulator (api id + stage in the path; *.execute-api hosts don't resolve locally)"
   value       = "https://127.0.0.1:9297/_aws/execute-api/${aws_api_gateway_rest_api.shows.id}/${aws_api_gateway_deployment.shows.stage_name}"
