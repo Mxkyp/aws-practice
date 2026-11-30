@@ -10,3 +10,8 @@ resource "aws_s3_object" "placeholder" {
 
   etag = data.archive_file.placeholder.output_md5
 }
+
+resource "aws_s3_bucket" "uploads_bucket" {
+  bucket = "uploads-bucket"
+}
+
